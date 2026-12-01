@@ -1,7 +1,7 @@
 (function () {
   const CONFIG = {
     fontsUrl:
-      "https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;600;700&family=Inter:wght@400;600;700&family=Lora:wght@400;600;700&family=Playfair+Display:wght@700&family=Plus+Jakarta+Sans:wght@400;600;700&family=Space+Grotesk:wght@600;700&family=Space+Mono:wght@400;700&display=swap",
+      "https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;600;700&family=Inter:wght@400;600;700&family=Lora:wght@400;600;700&family=Playfair+Display:wght@600;700&family=Plus+Jakarta+Sans:wght@600;700&family=Space+Grotesk:wght@600;700&family=Space+Mono:wght@400;700&display=swap",
     defaultBrand: "dusk",
     defaultMode: "light",
     brands: {
@@ -166,14 +166,13 @@
     body {
       margin: 0 auto;
       max-width: 960px;
-      padding: 4.5rem 1.5rem 3rem;
+      padding: 4.5rem 1.25rem 3rem;
       background: var(--bg-page);
       color: var(--text-primary);
       font-family: var(--font-body);
       line-height: 1.65;
       transition: background 0.2s ease, color 0.2s ease;
     }
-
     h1, h2, h3, h4 {
       font-family: var(--font-heading);
       line-height: 1.2;
@@ -196,7 +195,6 @@
     }
     pre { padding: 1rem; overflow-x: auto; }
     pre code { border: none; padding: 0; background: transparent; }
-
     a { color: var(--accent); text-decoration: none; font-weight: 600; }
     a:hover { text-decoration: underline; }
     header { margin-bottom: 2rem; }
@@ -208,7 +206,6 @@
       padding-bottom: 0.85rem;
       border-bottom: 1px solid var(--border);
     }
-
     section {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
@@ -216,7 +213,6 @@
       margin-bottom: 1.75rem;
     }
     section > article { margin-bottom: 0; }
-
     article, aside, details {
       background: var(--bg-surface);
       border: 1px solid var(--border);
@@ -232,7 +228,6 @@
       border-radius: 0 var(--radius) var(--radius) 0;
     }
     summary { font-family: var(--font-heading); font-weight: 600; cursor: pointer; }
-
     button, input[type="submit"], input[type="button"] {
       background: var(--accent);
       color: var(--accent-text);
@@ -261,7 +256,6 @@
       font-size: 0.8rem;
       font-weight: 600;
     }
-
     fieldset {
       border: none;
       padding: 0;
@@ -294,7 +288,6 @@
       outline: 2px solid var(--accent);
       outline-offset: -1px;
     }
-
     table { width: 100%; border-collapse: collapse; margin-bottom: 1.5rem; }
     th, td { text-align: left; padding: 0.75rem; border-bottom: 1px solid var(--border); }
     th { font-family: var(--font-heading); background: var(--bg-surface); }
@@ -344,9 +337,19 @@
   const root = document.documentElement;
   let brand = localStorage.getItem("at-brand") || CONFIG.defaultBrand;
   let mode = localStorage.getItem("at-mode") || CONFIG.defaultMode;
-
   if (!CONFIG.brands[brand]) brand = CONFIG.defaultBrand;
   if (!CONFIG.modes[mode]) mode = CONFIG.defaultMode;
+
+  let barHost;
+  function updateBar() {
+    if (!barHost || !barHost.shadowRoot) return;
+    barHost.shadowRoot.querySelectorAll("[data-brand]").forEach((el) => {
+      el.classList.toggle("active", el.dataset.brand === brand);
+    });
+    barHost.shadowRoot.querySelectorAll("[data-mode]").forEach((el) => {
+      el.classList.toggle("active", el.dataset.mode === mode);
+    });
+  }
 
   function setTheme(newBrand, newMode) {
     brand = newBrand;
@@ -360,19 +363,16 @@
 
   setTheme(brand, mode);
 
-  let barHost;
-  function updateBar() {
-    if (!barHost || !barHost.shadowRoot) return;
-    barHost.shadowRoot.querySelectorAll("[data-brand]").forEach((el) => {
-      el.classList.toggle("active", el.dataset.brand === brand);
-    });
-    barHost.shadowRoot.querySelectorAll("[data-mode]").forEach((el) => {
-      el.classList.toggle("active", el.dataset.mode === mode);
-    });
-  }
+  window.AutoTheme = {
+    setBrand: (b) => CONFIG.brands[b] && setTheme(b, mode),
+    setMode: (m) => CONFIG.modes[m] && setTheme(brand, m),
+    getState: () => ({ brand, mode }),
+  };
 
-  window.addEventListener("DOMContentLoaded", () => {
+  function mountBar() {
+    if (document.getElementById("auto-theme-dock")) return;
     barHost = document.createElement("div");
+    barHost.id = "auto-theme-dock";
     const shadow = barHost.attachShadow({ mode: "open" });
 
     const brandBtns = Object.entries(CONFIG.brands)
@@ -383,26 +383,26 @@
       <style>
         .dock {
           position: fixed;
-          top: 12px;
-          right: 12px;
-          left: 12px;
-          max-width: fit-content;
-          margin-left: auto;
-          z-index: 99999;
+          top: 10px;
+          left: 10px;
+          right: 10px;
+          z-index: 999999;
           display: flex;
           gap: 4px;
           align-items: center;
           overflow-x: auto;
-          padding: 5px 8px;
+          -webkit-overflow-scrolling: touch;
+          padding: 6px 10px;
           border-radius: 99px;
           background: var(--bg-surface, #f4f4f5);
           border: 1px solid var(--border, #e4e4e7);
-          box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08);
+          box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
           font-family: system-ui, sans-serif;
         }
+        .dock::-webkit-scrollbar { display: none; }
         .sep {
           width: 1px;
-          height: 14px;
+          height: 16px;
           background: var(--border, #ccc);
           margin: 0 4px;
           flex-shrink: 0;
@@ -411,11 +411,12 @@
           border: none;
           background: transparent;
           color: var(--text-primary, #111);
-          padding: 4px 10px;
+          padding: 5px 11px;
           border-radius: 99px;
           cursor: pointer;
           font-size: 12px;
           white-space: nowrap;
+          flex-shrink: 0;
         }
         button.active {
           background: var(--accent, #42426F);
@@ -440,11 +441,11 @@
 
     document.body.prepend(barHost);
     updateBar();
-  });
+  }
 
-  window.AutoTheme = {
-    setBrand: (b) => CONFIG.brands[b] && setTheme(b, mode),
-    setMode: (m) => CONFIG.modes[m] && setTheme(brand, m),
-    getState: () => ({ brand, mode }),
-  };
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", mountBar);
+  } else {
+    mountBar();
+  }
 })();
